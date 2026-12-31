@@ -58,17 +58,17 @@ def convert_to_wav(input_path: str) -> str:
     return output_path
 
 
-if __name__ == "__main__":
+# if __name__ == "__main__":
 
-    youtube_url = "https://www.youtube.com/watch?v=l30HY4wUzKA"
+#     youtube_url = "https://www.youtube.com/watch?v=l30HY4wUzKA"
 
-    # Step 1: Download YouTube audio
-    downloaded_audio = download_youtube_audio(youtube_url)
-    print(f"Downloaded: {downloaded_audio}")
+#     # Step 1: Download YouTube audio
+#     downloaded_audio = download_youtube_audio(youtube_url)
+#     print(f"Downloaded: {downloaded_audio}")
 
-    # Step 2: Convert audio to Whisper-compatible WAV
-    converted_audio = convert_to_wav(downloaded_audio)
-    print(f"Converted: {converted_audio}")
+#     # Step 2: Convert audio to Whisper-compatible WAV
+#     converted_audio = convert_to_wav(downloaded_audio)
+#     print(f"Converted: {converted_audio}")
 
 
 
@@ -82,3 +82,34 @@ def chunk_audio(wav_path:str,chunk_min:int=10)->list:
         chunk_path = f"{wav_path}_chunk_{i}.wav"
         chunk.export(chunk_path,format="wav")
         chunks.append(chunk_path)
+
+    return chunks     
+
+
+# chunaking_version = chunk_audio(converted_audio) 
+# print(f"Cunked: {chunaking_version}")
+
+
+
+
+def process_input(source: str) -> list[str]:
+
+    if source.startswith("https://") or source.startswith("http://"):
+        print("Detected YouTube URL. Downloading audio...")
+        downloaded_path = download_youtube_audio(source)
+
+    else:
+        print("Detected local file.")
+        downloaded_path = source
+
+    # Both inputs go through the same conversion
+    print("Converting audio to Whisper-compatible WAV...")
+    wav_path = convert_to_wav(downloaded_path)
+
+    # Split audio into chunks
+    print("Chunking audio...")
+    chunks = chunk_audio(wav_path)
+
+    print(f"Audio ready - {len(chunks)} chunk(s) created")
+
+    return chunks
