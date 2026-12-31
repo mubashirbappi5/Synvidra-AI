@@ -83,10 +83,10 @@ def chunk_audio(wav_path:str,chunk_min:int=10)->list:
         chunk.export(chunk_path,format="wav")
         chunks.append(chunk_path)
 
-    return chunks     
+    return chunks
 
 
-# chunaking_version = chunk_audio(converted_audio) 
+# chunaking_version = chunk_audio(converted_audio)
 # print(f"Cunked: {chunaking_version}")
 
 
