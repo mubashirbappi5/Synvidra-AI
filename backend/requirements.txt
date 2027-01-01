@@ -4,6 +4,8 @@ openai-whisper>=20240930
 yt-dlp>=2025.1.15
 ffmpeg-python>=0.2.0
 pydub
+audioop-lts>=0.2.1; python_version >= "3.13"
+youtube-transcript-api>=1.2.0
 
 # Hugging Face models, translation, and embeddings
 torch>=2.2.0

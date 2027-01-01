@@ -1,13 +1,10 @@
 from app import database
 from app.models import Meeting
 from utils.audio_processor import process_input
+from utils.youtube_fast import fetch_youtube_captions
 from core.transcriber import transcribe_all
 from core.Summarize import generate_title, summarize
-from core.extractor import (
-    extract_action_items,
-    extract_decisions,
-    extract_questions,
-)
+from core.extractor import extract_all_insights
 from core.reg_engine import build_reg_chain
 
 
@@ -28,11 +25,18 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
         if not meeting:
             return
 
-        _set_step(db, meeting, "audio")
-        chunks = process_input(source)
+        transcript = None
+        if source.startswith("http://") or source.startswith("https://"):
+            _set_step(db, meeting, "transcribe")
+            transcript = fetch_youtube_captions(source, translate=translate)
 
-        _set_step(db, meeting, "transcribe")
-        transcript = transcribe_all(chunks, translate=translate)
+        if not transcript:
+            _set_step(db, meeting, "audio")
+            chunks = process_input(source)
+
+            _set_step(db, meeting, "transcribe")
+            transcript = transcribe_all(chunks, translate=translate)
+
         meeting.transcript = transcript
         db.commit()
 
@@ -42,9 +46,10 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
         db.commit()
 
         _set_step(db, meeting, "extract")
-        meeting.action_items = extract_action_items(transcript)
-        meeting.decisions = extract_decisions(transcript)
-        meeting.questions = extract_questions(transcript)
+        actions, decisions, questions = extract_all_insights(transcript)
+        meeting.action_items = actions
+        meeting.decisions = decisions
+        meeting.questions = questions
         db.commit()
 
         _set_step(db, meeting, "rag")
