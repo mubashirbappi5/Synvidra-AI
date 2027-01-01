@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 from langchain_chroma import Chroma
-from langchain_core.embeddings import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
@@ -33,7 +33,7 @@ def build_vector_store(transcripts:str)->Chroma:
         persist_directory=Chroma_Dir,
         collection_name=collection_name
     )
-    vector_store.persist()
+    
     return vector_store
 
 
