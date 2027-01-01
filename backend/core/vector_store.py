@@ -55,7 +55,7 @@ def load_vector_store() -> Chroma:
     embeddings = get_embedding()
     return Chroma(
         persist_directory=Chroma_Dir,
-        embedding=embeddings,
+        embedding_function=embeddings,
         collection_name=collection_name,
     )
 
