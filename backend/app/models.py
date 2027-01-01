@@ -14,6 +14,7 @@ class Meeting(Base):
     __tablename__ = "meetings"
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    device_id = Column(String(64), nullable=True, index=True)
     title = Column(String(255), nullable=True)
     source_type = Column(String(20), nullable=False)  # "youtube" | "upload"
     source_value = Column(Text, nullable=False)

@@ -1,6 +1,15 @@
 import os
 import shutil
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    UploadFile,
+)
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -21,13 +30,26 @@ router = APIRouter(prefix="/api/v1/meetings", tags=["Meetings"])
 settings = get_settings()
 
 
+def get_device_id(
+    x_device_id: str | None = Header(default=None, alias="X-Device-ID"),
+) -> str:
+    if not x_device_id or not x_device_id.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="X-Device-ID header is required for device-isolated access.",
+        )
+    return x_device_id.strip()[:64]
+
+
 @router.post("/analyze-url", response_model=AnalyzeResponse)
 def analyze_url(
     payload: AnalyzeURLRequest,
     background_tasks: BackgroundTasks,
+    device_id: str = Depends(get_device_id),
     db: Session = Depends(get_db),
 ):
     meeting = Meeting(
+        device_id=device_id,
         source_type="youtube",
         source_value=payload.url,
         status="pending",
@@ -55,6 +77,7 @@ def analyze_file(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     translate: bool = Form(False),
+    device_id: str = Depends(get_device_id),
     db: Session = Depends(get_db),
 ):
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
@@ -64,6 +87,7 @@ def analyze_file(
         shutil.copyfileobj(file.file, buffer)
 
     meeting = Meeting(
+        device_id=device_id,
         source_type="upload",
         source_value=file.filename,
         status="pending",
@@ -87,13 +111,29 @@ def analyze_file(
 
 
 @router.get("", response_model=list[MeetingListItem])
-def list_meetings(db: Session = Depends(get_db)):
-    return db.query(Meeting).order_by(Meeting.created_at.desc()).all()
+def list_meetings(
+    device_id: str = Depends(get_device_id),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(Meeting)
+        .filter(Meeting.device_id == device_id)
+        .order_by(Meeting.created_at.desc())
+        .all()
+    )
 
 
 @router.get("/{meeting_id}", response_model=MeetingDetailResponse)
-def get_meeting(meeting_id: str, db: Session = Depends(get_db)):
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
+def get_meeting(
+    meeting_id: str,
+    device_id: str = Depends(get_device_id),
+    db: Session = Depends(get_db),
+):
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id, Meeting.device_id == device_id)
+        .first()
+    )
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
     return meeting
@@ -103,9 +143,14 @@ def get_meeting(meeting_id: str, db: Session = Depends(get_db)):
 def ask_meeting_question(
     meeting_id: str,
     payload: AskQuestionRequest,
+    device_id: str = Depends(get_device_id),
     db: Session = Depends(get_db),
 ):
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id, Meeting.device_id == device_id)
+        .first()
+    )
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
     if meeting.status != "completed":
@@ -133,8 +178,16 @@ def ask_meeting_question(
 
 
 @router.delete("/{meeting_id}")
-def delete_meeting(meeting_id: str, db: Session = Depends(get_db)):
-    meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
+def delete_meeting(
+    meeting_id: str,
+    device_id: str = Depends(get_device_id),
+    db: Session = Depends(get_db),
+):
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id, Meeting.device_id == device_id)
+        .first()
+    )
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
     db.delete(meeting)
