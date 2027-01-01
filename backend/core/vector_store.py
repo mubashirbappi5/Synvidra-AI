@@ -1,6 +1,10 @@
-import os 
+import os
+from functools import lru_cache
 from dotenv import load_dotenv
+
 load_dotenv()
+
+import chromadb
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -11,44 +15,53 @@ collection_name = "meeting_transcripts"
 em_model = "all-MiniLM-L6-v2"
 
 
-def get_embadding():
+@lru_cache(maxsize=1)
+def get_embedding():
     return HuggingFaceEmbeddings(
         model_name=em_model,
-        model_kwargs={"device": "cpu"}
+        model_kwargs={"device": "cpu"},
     )
 
 
-
-def build_vector_store(transcripts:str)->Chroma:
+def build_vector_store(transcripts: str) -> Chroma:
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=500,
-        chunk_overlap=50
+        chunk_overlap=50,
     )
     chunks = splitter.split_text(transcripts)
-    documents = [Document(page_content=chunk , metadata={'chunk_index': i}) for i, chunk in enumerate(chunks)]
-    embeddings = get_embadding()
+    documents = [
+        Document(page_content=chunk, metadata={"chunk_index": i})
+        for i, chunk in enumerate(chunks)
+    ]
+    embeddings = get_embedding()
+
+    # Clear previous meeting's chunks so RAG only searches the current transcript
+    client = chromadb.PersistentClient(path=Chroma_Dir)
+    try:
+        client.delete_collection(name=collection_name)
+    except Exception:
+        pass
+
     vector_store = Chroma.from_documents(
         documents=documents,
         embedding=embeddings,
         persist_directory=Chroma_Dir,
-        collection_name=collection_name
+        collection_name=collection_name,
     )
-    
     return vector_store
 
 
-
-def load_vector_store()->Chroma:
-    embeddings = get_embadding()
-    vector_store = Chroma(
+def load_vector_store() -> Chroma:
+    embeddings = get_embedding()
+    return Chroma(
         persist_directory=Chroma_Dir,
         embedding=embeddings,
-        collection_name=collection_name
+        collection_name=collection_name,
     )
-    return vector_store
 
 
-
-def get_retriever(vector_store: Chroma, k:int=4):
-    retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": k})
-    return retriever
+def get_retriever(vector_store: Chroma, k: int = 4):
+    return vector_store.as_retriever(
+        search_type="similarity",
+        search_kwargs={"k": k},
+    )
