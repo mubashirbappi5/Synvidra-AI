@@ -1,10 +1,12 @@
+from pathlib import Path
 import os
 
 import yt_dlp 
 from pydub import AudioSegment
 
-DOWNLOAD_DIR = 'downloades'
-os.makedirs(DOWNLOAD_DIR,exist_ok=True)
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+DOWNLOAD_DIR = str(BACKEND_DIR / "downloades")
+os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
 
 def download_youtube_audio(url: str) -> str:
@@ -27,6 +29,10 @@ def download_youtube_audio(url: str) -> str:
         "quiet": True,
         "noplaylist": True,
     }
+
+    cookies_path = os.getenv("YOUTUBE_COOKIES_PATH") or str(BACKEND_DIR / "cookies.txt")
+    if os.path.exists(cookies_path):
+        ydl_opts["cookiefile"] = cookies_path
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)

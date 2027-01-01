@@ -7,3 +7,4 @@ node_modules/
 __pycache__/
 *.pyc
 vector_db/
+cookies.txt
