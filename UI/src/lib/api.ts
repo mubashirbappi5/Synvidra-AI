@@ -13,6 +13,7 @@ export interface MeetingListItem {
 }
 
 export interface MeetingDetail extends MeetingListItem {
+  current_step: string | null;
   error_message: string | null;
   transcript: string | null;
   summary: string | null;

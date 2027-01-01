@@ -26,6 +26,7 @@ class MeetingListItem(BaseModel):
 
 
 class MeetingDetailResponse(MeetingListItem):
+    current_step: Optional[str] = None
     error_message: Optional[str] = None
     transcript: Optional[str] = None
     summary: Optional[str] = None

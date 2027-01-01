@@ -18,6 +18,7 @@ class Meeting(Base):
     source_type = Column(String(20), nullable=False)  # "youtube" | "upload"
     source_value = Column(Text, nullable=False)
     status = Column(String(20), nullable=False, default="pending")  # pending | processing | completed | failed
+    current_step = Column(String(50), nullable=True)  # audio | transcribe | summarize | extract | rag | done
     error_message = Column(Text, nullable=True)
 
     transcript = Column(Text, nullable=True)

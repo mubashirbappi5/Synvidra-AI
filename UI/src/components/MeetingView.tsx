@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { MeetingDetail } from "@/lib/api";
 import { askQuestion } from "@/lib/api";
+import { PipelineProgress } from "@/components/PipelineProgress";
 
 interface MeetingViewProps {
   meeting: MeetingDetail;
@@ -93,21 +94,11 @@ export function MeetingView({ meeting }: MeetingViewProps) {
 
   if (meeting.status === "pending" || meeting.status === "processing") {
     return (
-      <div className="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center px-6 text-center">
-        <div className="relative mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-500/30 bg-violet-500/10">
-          <Loader2 className="h-7 w-7 animate-spin text-violet-600 dark:text-violet-400" />
-        </div>
-        <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">
-          Analyzing your {meeting.source_type === "youtube" ? "video" : "recording"}...
-        </h2>
-        <p className="mt-2 max-w-md truncate text-xs text-zinc-500 dark:text-zinc-400">
-          {meeting.source_value}
-        </p>
-        <p className="mt-4 text-xs text-zinc-500">
-          Transcribing audio, generating summary, extracting insights, and indexing for Q&A.
-          This page updates automatically.
-        </p>
-      </div>
+      <PipelineProgress
+        sourceType={meeting.source_type}
+        sourceValue={meeting.source_value}
+        currentStep={meeting.current_step}
+      />
     );
   }
 

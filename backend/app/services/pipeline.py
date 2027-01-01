@@ -11,6 +11,12 @@ from core.extractor import (
 from core.reg_engine import build_reg_chain
 
 
+def _set_step(db, meeting: Meeting, step: str, status: str = "processing"):
+    meeting.status = status
+    meeting.current_step = step
+    db.commit()
+
+
 def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = False):
     """Run the full audio-to-insights pipeline in the background and persist to DB."""
     if database.SessionLocal is None:
@@ -22,24 +28,29 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
         if not meeting:
             return
 
-        meeting.status = "processing"
+        _set_step(db, meeting, "audio")
+        chunks = process_input(source)
+
+        _set_step(db, meeting, "transcribe")
+        transcript = transcribe_all(chunks, translate=translate)
+        meeting.transcript = transcript
         db.commit()
 
-        chunks = process_input(source)
-        transcript = transcribe_all(chunks, translate=translate)
-
-        meeting.transcript = transcript
+        _set_step(db, meeting, "summarize")
         meeting.title = generate_title(transcript)
         meeting.summary = summarize(transcript)
+        db.commit()
+
+        _set_step(db, meeting, "extract")
         meeting.action_items = extract_action_items(transcript)
         meeting.decisions = extract_decisions(transcript)
         meeting.questions = extract_questions(transcript)
+        db.commit()
 
-        # Build vector index for RAG Q&A
+        _set_step(db, meeting, "rag")
         build_reg_chain(transcript)
 
-        meeting.status = "completed"
-        db.commit()
+        _set_step(db, meeting, "done", status="completed")
     except Exception as exc:
         db.rollback()
         meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
