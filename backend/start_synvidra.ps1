@@ -31,7 +31,7 @@ Start-Sleep -Seconds 3
 # Start permanent static ngrok tunnel silently
 "https://$StaticDomain" | Set-Content -Path $UrlFile -Encoding UTF8
 Start-Process -FilePath "cmd.exe" `
-    -ArgumentList "/c", "ngrok http 8001 --domain=$StaticDomain --log=stdout" `
+    -ArgumentList "/c", "ngrok http http://127.0.0.1:8001 --url=https://$StaticDomain --log=stdout" `
     -WorkingDirectory $BackendDir `
     -WindowStyle Hidden `
     -RedirectStandardOutput $NgrokLog `
