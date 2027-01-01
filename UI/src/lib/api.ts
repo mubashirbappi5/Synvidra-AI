@@ -17,7 +17,10 @@ function getDeviceId(): string {
 }
 
 function deviceHeaders(extra?: Record<string, string>): Record<string, string> {
-  const headers: Record<string, string> = { ...extra };
+  const headers: Record<string, string> = {
+    "ngrok-skip-browser-warning": "true",
+    ...extra,
+  };
   const deviceId = getDeviceId();
   if (deviceId) {
     headers["X-Device-ID"] = deviceId;
