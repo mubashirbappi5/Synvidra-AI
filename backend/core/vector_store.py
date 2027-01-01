@@ -1,5 +1,5 @@
-import os
 from functools import lru_cache
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -10,9 +10,17 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
-Chroma_Dir = "vector_db"
-collection_name = "meeting_transcripts"
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+Chroma_Dir = str(BACKEND_DIR / "vector_db")
+DEFAULT_COLLECTION = "meeting_transcripts"
 em_model = "all-MiniLM-L6-v2"
+
+
+def _collection_for(meeting_id: str | None = None) -> str:
+    if meeting_id:
+        # Chroma collection names: 3-63 chars, alphanumeric/underscore/hyphen
+        return f"meeting_{meeting_id.replace('-', '_')}"
+    return DEFAULT_COLLECTION
 
 
 @lru_cache(maxsize=1)
@@ -23,7 +31,8 @@ def get_embedding():
     )
 
 
-def build_vector_store(transcripts: str) -> Chroma:
+def build_vector_store(transcripts: str, meeting_id: str | None = None) -> Chroma:
+    col_name = _collection_for(meeting_id)
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=500,
         chunk_overlap=50,
@@ -35,28 +44,27 @@ def build_vector_store(transcripts: str) -> Chroma:
     ]
     embeddings = get_embedding()
 
-    # Clear previous meeting's chunks so RAG only searches the current transcript
     client = chromadb.PersistentClient(path=Chroma_Dir)
     try:
-        client.delete_collection(name=collection_name)
+        client.delete_collection(name=col_name)
     except Exception:
         pass
 
-    vector_store = Chroma.from_documents(
+    return Chroma.from_documents(
         documents=documents,
         embedding=embeddings,
         persist_directory=Chroma_Dir,
-        collection_name=collection_name,
+        collection_name=col_name,
     )
-    return vector_store
 
 
-def load_vector_store() -> Chroma:
+def load_vector_store(meeting_id: str | None = None) -> Chroma:
+    col_name = _collection_for(meeting_id)
     embeddings = get_embedding()
     return Chroma(
         persist_directory=Chroma_Dir,
         embedding_function=embeddings,
-        collection_name=collection_name,
+        collection_name=col_name,
     )
 
 

@@ -111,7 +111,10 @@ def ask_meeting_question(
     if meeting.status != "completed":
         raise HTTPException(status_code=400, detail="Meeting analysis is not completed yet")
 
-    rag_chain = load_reg_chain()
+    rag_chain = load_reg_chain(
+        transcript=meeting.transcript or "",
+        meeting_id=meeting.id,
+    )
     answer = ask_question(rag_chain, payload.question)
 
     chat_msg = ChatMessage(

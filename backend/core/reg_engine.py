@@ -5,15 +5,10 @@ from langchain_core.runnables import RunnablePassthrough, RunnableLambda
 from core.llm import get_llm, clean_llm_output
 from core.vector_store import get_retriever, load_vector_store, build_vector_store
 
-RAG_SYSTEM_PROMPT = """You are an expert assistant. Answer the user's question
-based ONLY on the transcript context provided below.
+RAG_SYSTEM_PROMPT = """You are a helpful meeting assistant. Use the transcript excerpts below to answer the user's question concisely and accurately.
+If the transcript excerpts do not contain enough information to answer, say: "I could not find this information in the transcript."
 
-If the answer is not found in the context, say:
-"I could not find this information in the transcript."
-
-Always be concise and precise. If quoting someone, mention it clearly.
-
-Context from transcript:
+Transcript excerpts:
 {context}"""
 
 
@@ -42,13 +37,16 @@ def _create_rag_chain(vector_store):
     )
 
 
-def build_reg_chain(transcript: str):
-    vector_store = build_vector_store(transcript)
+def build_reg_chain(transcript: str, meeting_id: str | None = None):
+    vector_store = build_vector_store(transcript, meeting_id=meeting_id)
     return _create_rag_chain(vector_store)
 
 
-def load_reg_chain(transcript: str = ""):
-    vector_store = load_vector_store()
+def load_reg_chain(transcript: str = "", meeting_id: str | None = None):
+    vector_store = load_vector_store(meeting_id=meeting_id)
+    # Auto-index from transcript if this meeting's collection is empty
+    if vector_store._collection.count() == 0 and transcript:
+        vector_store = build_vector_store(transcript, meeting_id=meeting_id)
     return _create_rag_chain(vector_store)
 
 

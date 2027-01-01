@@ -48,7 +48,7 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
         db.commit()
 
         _set_step(db, meeting, "rag")
-        build_reg_chain(transcript)
+        build_reg_chain(transcript, meeting_id=meeting.id)
 
         _set_step(db, meeting, "done", status="completed")
     except Exception as exc:
