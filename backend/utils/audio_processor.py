@@ -119,3 +119,36 @@ def process_input(source: str) -> list[str]:
     print(f"Audio ready - {len(chunks)} chunk(s) created")
 
     return chunks
+
+
+def cleanup_audio_artifacts(source: str, chunks: list[str] | None = None) -> None:
+    """Remove temporary downloaded/uploaded audio/video files and chunks."""
+    targets: set[str] = set()
+
+    if chunks:
+        for chunk_path in chunks:
+            targets.add(chunk_path)
+        first_chunk = chunks[0]
+        if "_chunk_" in first_chunk:
+            converted_wav = first_chunk.rsplit("_chunk_", 1)[0]
+            targets.add(converted_wav)
+            if converted_wav.endswith("_converted.wav"):
+                base_stem = converted_wav[: -len("_converted.wav")]
+                targets.add(base_stem + ".wav")
+
+    # Also remove uploaded or downloaded source file if stored inside DOWNLOAD_DIR
+    if source and not source.startswith(("http://", "https://")):
+        try:
+            src_resolved = Path(source).resolve()
+            dl_resolved = Path(DOWNLOAD_DIR).resolve()
+            if src_resolved == dl_resolved or dl_resolved in src_resolved.parents:
+                targets.add(str(src_resolved))
+        except Exception:
+            pass
+
+    for path in targets:
+        try:
+            if path and os.path.isfile(path):
+                os.remove(path)
+        except Exception:
+            pass

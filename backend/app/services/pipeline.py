@@ -1,6 +1,6 @@
 from app import database
 from app.models import Meeting
-from utils.audio_processor import process_input
+from utils.audio_processor import process_input, cleanup_audio_artifacts
 from utils.youtube_fast import fetch_youtube_captions
 from core.transcriber import transcribe_all
 from core.Summarize import generate_title, summarize
@@ -20,6 +20,7 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
         database.init_engine()
 
     db = database.SessionLocal()
+    chunks: list[str] = []
     try:
         meeting = db.query(Meeting).filter(Meeting.id == meeting_id).first()
         if not meeting:
@@ -64,4 +65,5 @@ def process_meeting_pipeline(meeting_id: str, source: str, translate: bool = Fal
             meeting.error_message = str(exc)
             db.commit()
     finally:
+        cleanup_audio_artifacts(source, chunks)
         db.close()
