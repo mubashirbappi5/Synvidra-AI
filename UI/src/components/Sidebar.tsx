@@ -53,7 +53,7 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-zinc-200 bg-white/95 backdrop-blur-xl transition-transform duration-200 dark:border-white/[0.07] dark:bg-[#0c0c0f]/95 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-72 shrink-0 flex-col border-r border-zinc-200 bg-white/95 backdrop-blur-xl transition-transform duration-200 dark:border-white/[0.07] dark:bg-[#0c0c0f]/95 lg:sticky lg:top-0 lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

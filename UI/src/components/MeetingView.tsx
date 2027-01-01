@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FileText,
   CheckSquare,
@@ -15,6 +15,8 @@ import {
   Youtube,
   FileAudio,
   Sparkles,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import type { MeetingDetail } from "@/lib/api";
 import { askQuestion } from "@/lib/api";
@@ -36,23 +38,67 @@ function InsightCard({
   title,
   accent,
   content,
+  maxCollapsedPx = 120,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   accent: string;
   content: string | null;
+  maxCollapsedPx?: number;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const text = content?.trim() || "No information extracted.";
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    setOverflows(el.scrollHeight > maxCollapsedPx + 8);
+  }, [text, maxCollapsedPx]);
+
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-zinc-300 dark:border-white/[0.07] dark:bg-white/[0.02] dark:shadow-none dark:hover:border-white/[0.12]">
+    <div className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-zinc-300 dark:border-white/[0.07] dark:bg-white/[0.02] dark:shadow-none dark:hover:border-white/[0.12]">
       <div className="mb-3 flex items-center gap-2">
         <div className={`rounded-lg p-1.5 ${accent}`}>
           <Icon className="h-4 w-4" />
         </div>
         <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</h3>
       </div>
-      <div className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-        {content?.trim() || "No information extracted."}
+
+      <div className="relative">
+        <div
+          ref={contentRef}
+          style={!expanded && overflows ? { maxHeight: `${maxCollapsedPx}px` } : undefined}
+          className="overflow-hidden whitespace-pre-wrap text-[13.5px] leading-relaxed text-zinc-700 transition-all duration-300 dark:text-zinc-300"
+        >
+          {text}
+        </div>
+
+        {!expanded && overflows && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent dark:from-[#0d0d11]" />
+        )}
       </div>
+
+      {overflows && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-3 inline-flex items-center gap-1 self-start text-xs font-medium text-violet-600 transition hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300"
+        >
+          {expanded ? (
+            <>
+              See less
+              <ChevronUp className="h-3.5 w-3.5" />
+            </>
+          ) : (
+            <>
+              See more
+              <ChevronDown className="h-3.5 w-3.5" />
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 }
