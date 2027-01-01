@@ -66,19 +66,25 @@ def summarize(transcript:str)->str:
 
 
 
-def genrate_title(transcprit:str)->str:
+def genrate_title(transcprit: str) -> str:
     chat_model = get_llm()
 
-
     title_chain = (
-        RunnablePassthrough() | RunnableLambda(lambda x:{"text":x}) | ChatPromptTemplate.from_messages(
-            [
-                ("system",
-                 "Based on the meeting transcript , genrate a short professional meeting title ",
-                 "max 8 words . only return the title, noting else"),("human","{title}")
-            ]
-        ) | chat_model | StrOutputParser()
+        RunnablePassthrough()
+        | RunnableLambda(lambda x: {"text": x})
+        | ChatPromptTemplate.from_messages([
+            (
+                "system",
+                "Based on the meeting transcript, generate a "
+                "short professional meeting title. "
+                "Maximum 8 words. Only return the title, nothing else."
+            ),
+            ("human", "{text}")
+        ])
+        | chat_model
+        | StrOutputParser()
     )
-    return title_chain.invoke(transcprit[:2000])
+
+    return title_chain.invoke(transcprit[:2000]).strip()
 
 
